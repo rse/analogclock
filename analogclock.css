@@ -32,11 +32,22 @@ body {
     overflow: hidden;
     display: flex;
     flex-direction: row;
+    justify-content: flex-start;
+    align-items: flex-start;
+}
+
+body.analogclock-centered {
     justify-content: center;
     align-items: center;
 }
 
 .analogclock-container {
+}
+
+body.analogclock-centered .analogclock-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
 }
 
 @media screen and (max-aspect-ratio: 1/1),
@@ -78,5 +89,175 @@ body {
 .analogclock .canvas .svg2,
 .analogclock .canvas .svg3 {
     opacity: 0.0;
+}
+
+.analogclock-options {
+    --ao-bg:      #f0f0f0;
+    --ao-fg:      #202020;
+    --ao-muted:   #707070;
+    --ao-border:  #b0b0b0;
+    --ao-field:   #ffffff;
+    --ao-button:  #dcdcdc;
+    --ao-accent:  #404040;
+    --ao-shadow:  rgba(0, 0, 0, 0.30);
+    color-scheme: light;
+    position:     fixed;
+    top:          0;
+    left:         50%;
+    z-index:      1000;
+    width:        min(720px, 96vw);
+    transform:    translate(-50%, -100%);
+    transition:   transform 0.3s ease-out;
+    font-family:  "TypoPRO Source Sans Pro", sans-serif;
+    font-size:    14px;
+    color:        var(--ao-fg);
+    background-color: var(--ao-bg);
+    border:       1px solid var(--ao-border);
+    border-top:   0;
+    border-radius: 0 0 8px 8px;
+    accent-color: var(--ao-accent);
+}
+
+@media (prefers-color-scheme: dark) {
+    .analogclock-options {
+        --ao-bg:      #202020;
+        --ao-fg:      #e0e0e0;
+        --ao-muted:   #909090;
+        --ao-border:  #505050;
+        --ao-field:   #2c2c2c;
+        --ao-button:  #3a3a3a;
+        --ao-accent:  #c0c0c0;
+        --ao-shadow:  rgba(0, 0, 0, 0.60);
+        color-scheme: dark;
+    }
+}
+
+.analogclock-options.opened {
+    transform:  translate(-50%, 0);
+}
+
+.analogclock-options.opened,
+.analogclock-options.dragging {
+    box-shadow: 0 4px 16px var(--ao-shadow);
+}
+
+.analogclock-options.dragging {
+    transition: none;
+}
+
+.analogclock-options .content {
+    max-height: 80vh;
+    overflow-y: auto;
+    padding:    8px 16px 16px 16px;
+}
+
+.analogclock-options .group .title {
+    margin:         12px 0 6px 0;
+    padding-bottom: 2px;
+    font-weight:    bold;
+    color:          var(--ao-muted);
+    border-bottom:  1px solid var(--ao-border);
+}
+
+.analogclock-options .group .fields {
+    display:               grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap:                   4px 24px;
+}
+
+.analogclock-options .row {
+    display:               grid;
+    grid-template-columns: 9em 1fr;
+    align-items:           center;
+    gap:                   8px;
+}
+
+.analogclock-options .row.url {
+    grid-column:           1 / -1;
+    grid-template-columns: 1fr auto;
+}
+
+.analogclock-options .row .input {
+    display:     flex;
+    align-items: center;
+    gap:         6px;
+}
+
+.analogclock-options input[type="text"],
+.analogclock-options input[type="number"],
+.analogclock-options input[type="time"],
+.analogclock-options select {
+    flex-grow:        1;
+    min-width:        0;
+    padding:          2px 6px;
+    font-family:      inherit;
+    font-size:        inherit;
+    color:            var(--ao-fg);
+    background-color: var(--ao-field);
+    border:           1px solid var(--ao-border);
+    border-radius:    4px;
+}
+
+.analogclock-options input[type="color"] {
+    width:            32px;
+    height:           24px;
+    padding:          0;
+    background-color: var(--ao-field);
+    border:           1px solid var(--ao-border);
+    border-radius:    4px;
+}
+
+.analogclock-options input[type="range"] {
+    flex-grow: 1;
+}
+
+.analogclock-options .hint {
+    width:     3em;
+    color:     var(--ao-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.analogclock-options button {
+    padding:          2px 10px;
+    font-family:      inherit;
+    font-size:        inherit;
+    color:            var(--ao-fg);
+    background-color: var(--ao-button);
+    border:           1px solid var(--ao-border);
+    border-radius:    4px;
+    cursor:           pointer;
+}
+
+.analogclock-options button:hover {
+    border-color: var(--ao-accent);
+}
+
+.analogclock-options .handle {
+    position:         absolute;
+    top:              100%;
+    left:             50%;
+    width:            64px;
+    height:           16px;
+    transform:        translateX(-50%);
+    display:          flex;
+    justify-content:  center;
+    align-items:      center;
+    background-color: var(--ao-bg);
+    border:           1px solid var(--ao-border);
+    border-top:       0;
+    border-radius:    0 0 8px 8px;
+    cursor:           grab;
+    touch-action:     none;
+}
+
+.analogclock-options.dragging .handle {
+    cursor: grabbing;
+}
+
+.analogclock-options .handle .grip {
+    width:         28px;
+    height:        3px;
+    border-top:    1px solid var(--ao-muted);
+    border-bottom: 1px solid var(--ao-muted);
 }
 

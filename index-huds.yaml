@@ -25,6 +25,7 @@
 analogclock:
     size:                  500
     opacity:               1.0
+    center:                true
     background0:           "transparent"
     background1:           "#555555"
     background2:           "#f0f0f0"
@@ -42,7 +43,7 @@ analogclock:
     segment5:              "#c03000"
     segment6:              "#ff6030"
     autostop:              false
-    overrun:               false
-    silent:                false
+    overrun:               true
+    silent:                true
     lang:                  "en"
 

@@ -24,33 +24,36 @@
 
 /*  the clock knowledge encapsulation  */
 class AnalogClock {
+    /*  the default properties  */
+    static defaults = {
+        size:        "100%",
+        opacity:     1.0,
+        center:      true,
+        background0: "transparent",
+        background1: "#555555",
+        background2: "#f0f0f0",
+        background3: "#ffcc66",
+        background4: "#ff6666",
+        ticks:       "#333333",
+        digits:      "#666666",
+        pointer1:    "#000000",
+        pointer2:    "#222222",
+        pointer3:    "#cc0000",
+        segment1:    "#b06820",
+        segment2:    "#f4dbc2",
+        segment3:    "#2068b0",
+        segment4:    "#c2dbf4",
+        segment5:    "#c03000",
+        segment6:    "#ff6030",
+        overrun:     true,
+        silent:      true,
+        moving:      true,
+        autostop:    false,
+        lang:        "en"
+    }
     constructor (props = {}) {
         /*  take over properties  */
-        this.props = {
-            size:        "100%",
-            opacity:     1.0,
-            background0: "transparent",
-            background1: "#555555",
-            background2: "#f0f0f0",
-            background3: "#ffcc66",
-            background4: "#ff6666",
-            ticks:       "#333333",
-            digits:      "#666666",
-            pointer1:    "#000000",
-            pointer2:    "#222222",
-            pointer3:    "#cc0000",
-            segment1:    "#b06820",
-            segment2:    "#f4dbc2",
-            segment3:    "#2068b0",
-            segment4:    "#c2dbf4",
-            segment5:    "#c03000",
-            segment6:    "#ff6030",
-            overrun:     false,
-            silent:      false,
-            moving:      true,
-            lang:        "en",
-            ...props
-        }
+        this.props = { ...AnalogClock.defaults, ...props }
 
         /*  initialize internal state  */
         this.duration   = 0
@@ -92,10 +95,16 @@ class AnalogClock {
         /*  inject DOM fragment into DOM tree  */
         $(".analogclock-container").append(this.el)
 
-        /*  override background color  */
-        $("body").css("background-color", this.props.background0)
+        /*  override background color and centering  */
+        $("body")
+            .css("background-color", this.props.background0)
+            .toggleClass("analogclock-centered", !!this.props.center)
     }
     start (options = {}) {
+        /*  take over auto-stop option (as it can be changed later)  */
+        if (options.autostop !== undefined)
+            this.props.autostop = options.autostop
+
         /*  setup an update interval  */
         this.stopping = false
         const cb = async () => {
@@ -139,7 +148,7 @@ class AnalogClock {
                     this.ended  = true
                     this.ending = 0
                     this.attention(5, "hard").then(() => {
-                        if (options.autostop)
+                        if (this.props.autostop)
                             this.stop()
                     })
                 }
@@ -166,6 +175,28 @@ class AnalogClock {
 
         /*  optionally start timer  */
         this.timer(options)
+    }
+    configure (props = {}) {
+        /*  take over properties  */
+        Object.assign(this.props, props)
+
+        /*  re-apply styles  */
+        $(this.el)
+            .css("width",   this.props.size)
+            .css("height",  this.props.size)
+            .css("opacity", this.props.opacity)
+        $("body")
+            .css("background-color", this.props.background0)
+            .toggleClass("analogclock-centered", !!this.props.center)
+
+        /*  force re-rendering of all layers  */
+        for (const el of [ this.elSVG1, this.elSVG2, this.elSVG3 ])
+            $(el).empty()
+        this.svg     = null
+        this.svg2    = null
+        this.svg3    = null
+        this.svgRefs = {}
+        this.update()
     }
     stop () {
         /*  fly timer out and stop updating  */
@@ -401,6 +432,284 @@ class AnalogClock {
             this.svgRefs.segment5.clear()
             this.svgRefs.segment6.clear()
         }
+    }
+}
+
+/*  the clock options side-bar  */
+class AnalogClockOptions {
+    constructor (clock) {
+        this.clock  = clock
+        this.opened = false
+
+        /*  take over current URL parameters  */
+        this.params = {}
+        for (const [ key, val ] of (new URL(document.location)).searchParams)
+            this.params[key] = (val === "" ? true : val)
+
+        /*  define the property fields  */
+        const fields = [
+            { group: "Size",   key: "size",        type: "text",  label: "Size" },
+            { group: "Size",   key: "opacity",     type: "range", label: "Opacity" },
+            { group: "Size",   key: "center",      type: "flag",  label: "Center" },
+            { group: "Colors", key: "background0", type: "color", label: "Canvas Background" },
+            { group: "Colors", key: "background1", type: "color", label: "Outer Border" },
+            { group: "Colors", key: "background2", type: "color", label: "Inner Background" },
+            { group: "Colors", key: "background3", type: "color", label: "Soft Attention" },
+            { group: "Colors", key: "background4", type: "color", label: "Hard Attention" },
+            { group: "Colors", key: "ticks",       type: "color", label: "Ticks" },
+            { group: "Colors", key: "digits",      type: "color", label: "Digits" },
+            { group: "Colors", key: "pointer1",    type: "color", label: "Hour Pointer" },
+            { group: "Colors", key: "pointer2",    type: "color", label: "Minute Pointer" },
+            { group: "Colors", key: "pointer3",    type: "color", label: "Second Pointer" },
+            { group: "Colors", key: "segment1",    type: "color", label: "Done Outer" },
+            { group: "Colors", key: "segment2",    type: "color", label: "Done Inner" },
+            { group: "Colors", key: "segment3",    type: "color", label: "Todo Outer" },
+            { group: "Colors", key: "segment4",    type: "color", label: "Todo Inner" },
+            { group: "Colors", key: "segment5",    type: "color", label: "Overrun Outer" },
+            { group: "Colors", key: "segment6",    type: "color", label: "Overrun Inner" },
+            { group: "Hints",  key: "lang",        type: "lang",  label: "Language" },
+            { group: "Hints",  key: "overrun",     type: "flag",  label: "Overrun Segment" },
+            { group: "Hints",  key: "silent",      type: "flag",  label: "Silent" },
+            { group: "Hints",  key: "moving",      type: "flag",  label: "Fly In" }
+        ]
+
+        /*  create DOM fragment  */
+        this.el = $(`
+            <div class="analogclock-options">
+                <div class="content" inert>
+                    <div class="group">
+                        <div class="title">Timer</div>
+                        <div class="fields">
+                            <div class="row">
+                                <span class="label">Duration</span>
+                                <span class="input">
+                                    <input type="number" class="duration" min="1" max="60" step="1" placeholder="minutes"/>
+                                    <button class="start-duration">Start</button>
+                                </span>
+                            </div>
+                            <div class="row">
+                                <span class="label">Until</span>
+                                <span class="input">
+                                    <input type="time" class="until"/>
+                                    <button class="start-until">Start</button>
+                                </span>
+                            </div>
+                            <label class="row">
+                                <span class="label">Fraction</span>
+                                <span class="input"><input type="checkbox" class="fraction"/></span>
+                            </label>
+                            <label class="row">
+                                <span class="label">Auto-Stop</span>
+                                <span class="input"><input type="checkbox" data-key="autostop"/></span>
+                            </label>
+                            <div class="row">
+                                <span class="label"></span>
+                                <span class="input"><button class="terminate">Terminate Timer</button></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="handle" title="pull down or push up the options"><div class="grip"></div></div>
+            </div>
+        `)
+        const content = $(".content", this.el)
+        for (const field of fields) {
+            let group = $(`.group[data-group="${field.group}"] .fields`, content)
+            if (group.length === 0) {
+                const el = $(`<div class="group"><div class="title"></div><div class="fields"></div></div>`)
+                el.attr("data-group", field.group)
+                $(".title", el).text(field.group)
+                content.append(el)
+                group = $(".fields", el)
+            }
+            let input
+            if (field.type === "text")
+                input = `<input type="text" data-key="${field.key}"/>`
+            else if (field.type === "range")
+                input = `<input type="range" min="0" max="1" step="0.05" data-key="${field.key}"/><span class="hint"></span>`
+            else if (field.type === "color")
+                input = `<input type="color" class="picker"/><input type="text" data-key="${field.key}"/>`
+            else if (field.type === "lang")
+                input = `<select data-key="${field.key}"><option value="en">English</option><option value="de">German</option></select>`
+            else if (field.type === "flag")
+                input = `<input type="checkbox" data-key="${field.key}"/>`
+            const row = $(`<label class="row"><span class="label"></span><span class="input">${input}</span></label>`)
+            $(".label", row).text(field.label)
+            group.append(row)
+        }
+        content.append(`
+            <div class="group">
+                <div class="title">URL</div>
+                <div class="fields">
+                    <div class="row url">
+                        <input type="text" class="url" readonly/>
+                        <button class="copy">Copy</button>
+                    </div>
+                </div>
+            </div>
+        `)
+
+        /*  initialize property fields  */
+        const isHex = (val) => /^#[0-9a-fA-F]{6}$/.test(val)
+        $("[data-key]", this.el).each((_, el) => {
+            const key = $(el).attr("data-key")
+            const val = this.clock.props[key]
+            if (el.type === "checkbox")
+                el.checked = !!val
+            else
+                $(el).val(String(val))
+            if (el.type === "range")
+                $(el).next(".hint").text(Number(val).toFixed(2))
+            $(el).prev(".picker").val(isHex(val) ? val : "#000000")
+        })
+
+        /*  initialize timer fields  */
+        if (this.params.duration !== undefined && this.params.duration !== true)
+            $("input.duration", this.el).val(this.params.duration)
+        if (this.params.until !== undefined && this.params.until !== true)
+            $("input.until", this.el).val(moment(this.params.until).format("HH:mm"))
+        $("input.fraction", this.el).prop("checked", this.params.fraction !== undefined)
+
+        /*  react on property field changes  */
+        $("[data-key]", this.el).on("input change", (ev) => {
+            const el  = ev.currentTarget
+            const key = $(el).attr("data-key")
+            let val
+            if (el.type === "checkbox")
+                val = el.checked
+            else if (el.type === "range") {
+                val = parseFloat(el.value)
+                $(el).next(".hint").text(val.toFixed(2))
+            }
+            else if (el.type === "text") {
+                if (ev.type !== "change")
+                    return
+                val = el.value.trim()
+                if (key === "size" && /^\d+$/.test(val))
+                    val = parseInt(val)
+                $(el).prev(".picker").val(isHex(val) ? val : "#000000")
+            }
+            else
+                val = el.value
+            this.clock.configure({ [ key ]: val })
+            this.param(key, val)
+        })
+        $(".picker", this.el).on("input", (ev) => {
+            $(ev.currentTarget).next("[data-key]").val(ev.currentTarget.value).trigger("change")
+        })
+
+        /*  react on timer actions  */
+        $("button.start-duration", this.el).on("click", () => {
+            const duration = parseInt($("input.duration", this.el).val())
+            if (isNaN(duration) || duration <= 0)
+                return
+            this.timer({ duration })
+        })
+        $("button.start-until", this.el).on("click", () => {
+            const time = $("input.until", this.el).val()
+            if (time === "")
+                return
+            const until = moment(time, "HH:mm")
+            if (until.isBefore(moment()))
+                until.add(1, "days")
+            this.timer({ until: until.format("YYYY-MM-DDTHH:mm:ss") })
+        })
+        $("button.terminate", this.el).on("click", () => {
+            this.timer({ duration: 0 })
+        })
+        $("input.fraction", this.el).on("change", (ev) => {
+            this.param("fraction", ev.currentTarget.checked)
+        })
+
+        /*  react on URL copying  */
+        $("button.copy", this.el).on("click", () => {
+            navigator.clipboard.writeText($("input.url", this.el).val())
+        })
+
+        /*  react on grab handle clicking and dragging  */
+        const drawer = this.el.get(0)
+        const handle = $(".handle", this.el).get(0)
+        let drag = null
+        handle.addEventListener("pointerdown", (ev) => {
+            handle.setPointerCapture(ev.pointerId)
+            const height = drawer.offsetHeight
+            const base   = this.opened ? 0 : -height
+            drag = { y: ev.clientY, base, offset: base, height, moved: false }
+            this.el.addClass("dragging")
+        })
+        handle.addEventListener("pointermove", (ev) => {
+            if (drag === null)
+                return
+            const dy = ev.clientY - drag.y
+            if (Math.abs(dy) > 3)
+                drag.moved = true
+            drag.offset = Math.min(0, Math.max(-drag.height, drag.base + dy))
+            drawer.style.transform = `translate(-50%, ${drag.offset}px)`
+        })
+        const dragEnd = () => {
+            if (drag === null)
+                return
+            this.el.removeClass("dragging")
+            drawer.style.transform = ""
+            const dy = drag.offset - drag.base
+            if (!drag.moved)
+                this.toggle(!this.opened)
+            else
+                this.toggle(this.opened ? dy > -drag.height / 4 : dy > drag.height / 4)
+            drag = null
+        }
+        handle.addEventListener("pointerup",     dragEnd)
+        handle.addEventListener("pointercancel", dragEnd)
+
+        /*  react on clicking outside of the side-bar  */
+        document.addEventListener("pointerdown", (ev) => {
+            if (this.opened && !drawer.contains(ev.target))
+                this.toggle(false)
+        })
+
+        /*  inject DOM fragment into DOM tree  */
+        $("body").append(this.el)
+        this.url()
+    }
+    toggle (opened) {
+        this.opened = opened
+        this.el.toggleClass("opened", opened)
+        $(".content", this.el).prop("inert", !opened)
+    }
+    timer (options) {
+        /*  start or terminate timer  */
+        const fraction = $("input.fraction", this.el).prop("checked")
+        this.clock.timer({ ...options, ...(fraction ? { fraction: true } : {}) })
+
+        /*  reflect timer in URL  */
+        delete this.params.duration
+        delete this.params.until
+        if (options.duration > 0)
+            this.params.duration = options.duration
+        else if (options.until !== undefined)
+            this.params.until = options.until
+        this.url()
+    }
+    param (key, val) {
+        /*  reflect property in URL (if not default)  */
+        const def = AnalogClock.defaults[key] ?? false
+        if (String(val) === String(def))
+            delete this.params[key]
+        else
+            this.params[key] = val
+        this.url()
+    }
+    url () {
+        /*  update URL of page (with options) and of clock (without options)  */
+        const query = (withOptions) => Object.keys(this.params)
+            .filter((key) => withOptions || key !== "options")
+            .map((key) => this.params[key] === true ? key : `${key}=${encodeURIComponent(this.params[key])}`)
+            .join("&")
+        const url = new URL(document.location)
+        url.search = query(true)
+        history.replaceState(null, "", url.toString())
+        url.search = query(false)
+        $("input.url", this.el).val(url.toString())
     }
 }
 

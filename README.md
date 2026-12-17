@@ -89,6 +89,7 @@ time is reached.
 
 - **size**=*size* (width/height of clock in pixels or percentage, default: `100%`)
 - **opacity**=*number* (amount of opacity of clock in 0.0-1.0 range, default: `1.0`)
+- **center**=*boolean* (whether to center clock vertically and horizontally, default: `true`)
 
 ### Color Options
 
@@ -112,9 +113,20 @@ time is reached.
 ### Hint Options
 
 - **lang**=*iso-cc* (language as ISO country-code for voice messages, default: `en`)
-- **overrun** (whether to draw overrun segment, default: false)
-- **silent** (whether to avoid any voice messages or sounds, default: false)
+- **overrun** (whether to draw overrun segment, default: true)
+- **silent** (whether to avoid any voice messages or sounds, default: true)
 - **moving** (whether to move/fly in clock initially, default: true)
+
+### UI Options
+
+- **options** (whether to provide an options side-bar, default: false)
+
+Hint: with option `options`, a small grab handle on the top border of the
+canvas allows you to pull down (and push up again) a side-bar for
+interactively controlling all of the above options. Every change is
+immediately reflected in the page URL, and the side-bar also shows the
+resulting clock URL (without option `options`) for copying it into
+OBS Studio or vMix.
 
 Control
 -------
