@@ -34,6 +34,11 @@
         "serve":                   "14.2.8",
         "zx":                      "8.8.5"
     },
+    "allowScripts": {
+        "typopro-web":             true,
+        "@rse/soundfx":            true,
+        "@rse/soundvm":            true
+    },
     "scripts": {
         "start":                   "huds -a 0.0.0.0 -p 9991 -d analogclock:index-huds.html,index-huds.yaml",
         "start2":                  "serve -l 9991 .",
