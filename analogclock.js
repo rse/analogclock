@@ -177,7 +177,7 @@ class AnalogClock {
             ease:      "outSine",
             delay:     0,
             opacity:   [ 1.0, 0.0 ]
-        }).finished.then(() => {
+        }).then(() => {
             this.stopping = true
         })
     }
@@ -244,7 +244,7 @@ class AnalogClock {
             ease:      "inOutSine",
             delay:     0,
             opacity
-        }).finished
+        }).then()
     }
     hint (type) {
         if (this.props.silent)
