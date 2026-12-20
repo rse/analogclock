@@ -7,10 +7,15 @@ AnalogClock
 Abstract
 --------
 
-**AnalogClock** is a plain HTML/CSS/JS Browser Source layer for [OBS
-Studio](http://obsproject.com/) or [vMix](https://www.vmix.com/) for
-displaying a classical analog clock based timer. This is usually used as
-a count-down until an event starts or as a duration for a pause.
+**AnalogClock** is a plain HTML/CSS/JS Browser Source layer for video mixers like
+[OBS Studio](https://obsproject.com/) and [vMix](https://www.vmix.com/), which
+displays a timer as colored segments on a classic analog clock face. It is
+usually used as a subtle countdown until an event starts or to show the
+remaining time of a break.
+
+It is also very useful for timing your own presentation: the segments on an
+analog clock can be spotted at a glance, so the current timing situation is
+understood immediately, even in high-adrenaline situations.
 
 ![AnalogClock screenshot](screenshot.png)
 
