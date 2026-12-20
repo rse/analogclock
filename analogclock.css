@@ -154,12 +154,14 @@ body.analogclock-centered .analogclock-container {
     color:       var(--ao-fg);
 }
 
-.analogclock-options .header a {
+.analogclock-options .header a,
+.analogclock-options .footer a {
     color:           inherit;
     text-decoration: none;
 }
 
-.analogclock-options .header a:hover {
+.analogclock-options .header a:hover,
+.analogclock-options .footer a:hover {
     text-decoration: underline;
 }
 

@@ -694,6 +694,7 @@ class AnalogClockOptions {
                 </div>
             </div>
             <div class="footer">
+                <a href="https://github.com/rse/analogclock" target="_blank" rel="noopener noreferrer">AnalogClock</a> 2.0.0<br/>
                 Copyright &copy; 2021-2026 Dr. Ralf S. Engelschall<br/>
                 Licensed under MIT license
             </div>
