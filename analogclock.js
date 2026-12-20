@@ -561,6 +561,7 @@ class AnalogClockOptions {
             if (el.type === "range")
                 $(el).next(".hint").text(Number(val).toFixed(2))
             $(el).prev(".picker").val(isHex(val) ? val : "#000000")
+                .toggleClass("transparent", val === "transparent")
         })
 
         /*  initialize timer fields  */
@@ -588,6 +589,7 @@ class AnalogClockOptions {
                 if (key === "size" && /^\d+$/.test(val))
                     val = parseInt(val)
                 $(el).prev(".picker").val(isHex(val) ? val : "#000000")
+                    .toggleClass("transparent", val === "transparent")
             }
             else
                 val = el.value

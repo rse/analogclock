@@ -207,6 +207,20 @@ body.analogclock-centered .analogclock-container {
     border-radius:    4px;
 }
 
+/*  show transparent color as a checkerboard instead of the color swatch  */
+.analogclock-options input[type="color"].transparent {
+    background-image: conic-gradient(#c0c0c0 25%, #ffffff 0 50%, #c0c0c0 0 75%, #ffffff 0);
+    background-size:  8px 8px;
+}
+
+.analogclock-options input[type="color"].transparent::-webkit-color-swatch {
+    opacity: 0;
+}
+
+.analogclock-options input[type="color"].transparent::-moz-color-swatch {
+    opacity: 0;
+}
+
 .analogclock-options input[type="range"] {
     flex-grow: 1;
 }
