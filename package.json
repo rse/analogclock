@@ -1,7 +1,7 @@
 {
     "name":                        "@rse/analogclock",
     "publishConfig":               { "access": "public" },
-    "version":                     "1.7.0",
+    "version":                     "1.8.0",
     "description":                 "Analog Clock for OBS Studio or vMix",
     "browser":                     "index.html",
     "keywords":                    [ "analog", "clock", "obs", "studio", "vmix" ],
@@ -20,8 +20,7 @@
     "dependencies": {
         "jquery":                  "4.1.0",
         "animejs":                 "5.1.0",
-        "@svgdotjs/svg.js":        "3.2.10",
-        "svg.path.js":             "github:otm/svg.path.js#6981166",
+        "@svgdotjs/svg.js":        "3.2.11",
         "moment":                  "2.31.0",
         "mousetrap":               "1.6.5",
         "typopro-web":             "4.2.9",

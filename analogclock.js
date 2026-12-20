@@ -436,7 +436,7 @@ class AnalogClock {
             const x2 = R + Math.cos(rad2) * (R - b)
             const y2 = R - Math.sin(rad2) * (R - b)
             seg.clear()
-            seg.path().M(R, R).L(x1, y1).A(R - b, R - b, 0, max, 1, { x: x2, y: y2 }).Z().fill(col)
+            seg.path(`M ${R} ${R} L ${x1} ${y1} A ${R - b} ${R - b} 0 ${max} 1 ${x2} ${y2} Z`).fill(col)
         }
         const b = 10
         this.segNow = M + (1 / 60) * S

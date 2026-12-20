@@ -17,7 +17,6 @@ await $`cp -p node_modules/jquery/dist/jquery.min.js ${dst}/`
 await $`cp -p node_modules/animejs/dist/bundles/anime.umd.min.js ${dst}/`
 await $`cp -p node_modules/@svgdotjs/svg.js/dist/svg.min.js ${dst}/`
 await $`cp -p node_modules/@svgdotjs/svg.js/dist/svg.min.js.map ${dst}/`
-await $`cp -p node_modules/svg.path.js/svg.path.js ${dst}/`
 await $`cp -p node_modules/moment/min/moment.min.js ${dst}/`
 await $`cp -p node_modules/moment/min/moment.min.js.map ${dst}/`
 await $`cp -p node_modules/mousetrap/mousetrap.min.js ${dst}/`
