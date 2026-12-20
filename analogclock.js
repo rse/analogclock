@@ -621,7 +621,7 @@ class AnalogClockOptions {
         this.el = $(`
             <div class="analogclock-options">
                 <div class="content" inert>
-                    <div class="header">AnalogClock</div>
+                    <div class="header"><a href="https://github.com/rse/analogclock" target="_blank" rel="noopener noreferrer">AnalogClock</a></div>
                     <div class="group" data-group="Timer">
                         <div class="title">Timer</div>
                         <div class="fields">
