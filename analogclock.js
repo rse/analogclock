@@ -58,6 +58,7 @@ class AnalogClock {
 
         /*  initialize internal state  */
         this.duration   = 0
+        this.mode       = null
         this.remaining  = 0
         this.started    = null
         this.show       = false
@@ -73,6 +74,7 @@ class AnalogClock {
         this.svg3       = null
         this.svgRefs    = {}
         this.stopping   = false
+        this.ontimer    = null
 
         /*  create DOM fragment  */
         this.el = $(`
@@ -235,6 +237,11 @@ class AnalogClock {
                 this.duration = 1
         }
 
+        /*  determine how the timer was started (if at all)  */
+        this.mode = null
+        if (this.duration > 0)
+            this.mode = options.duration !== undefined ? "duration" : "until"
+
         /*  determine the duration-related information  */
         if (this.duration > 0) {
             const now = moment().unix()
@@ -271,6 +278,10 @@ class AnalogClock {
         if (this.svgRefs.segment4) this.svgRefs.segment4.clear()
         if (this.svgRefs.segment5) this.svgRefs.segment5.clear()
         if (this.svgRefs.segment6) this.svgRefs.segment6.clear()
+
+        /*  notify about started or stopped timer  */
+        if (this.ontimer !== null)
+            this.ontimer()
     }
     attention (level = 1, type = "soft") {
         /*  fly timer out and stop updating  */
@@ -478,16 +489,16 @@ class AnalogClockOptions {
             { group: "Theme",      key: "background3", type: "color", label: "Soft Attention" },
             { group: "Theme",      key: "background4", type: "color", label: "Hard Attention" },
             { group: "Hints",      key: "lang",        type: "lang",  label: "Language" },
-            { group: "Hints",      key: "overrun",     type: "flag",  label: "Overrun Segment" },
+            { group: "Hints",      key: "volume",      type: "range", label: "Volume" },
             { group: "Hints",      key: "silent",      type: "flag",  label: "Silent" },
-            { group: "Hints",      key: "volume",      type: "range", label: "Volume" }
+            { group: "Hints",      key: "overrun",     type: "flag",  label: "Overrun Segment" }
         ]
 
         /*  create DOM fragment  */
         this.el = $(`
             <div class="analogclock-options">
                 <div class="content" inert>
-                    <div class="group">
+                    <div class="group" data-group="Timer">
                         <div class="title">Timer</div>
                         <div class="fields">
                             <div class="row">
@@ -495,6 +506,7 @@ class AnalogClockOptions {
                                 <span class="input">
                                     <input type="number" class="duration" min="1" max="60" step="1" placeholder="minutes"/>
                                     <button class="start-duration">Start</button>
+                                    <button class="stop stop-duration">Stop</button>
                                 </span>
                             </div>
                             <div class="row">
@@ -502,6 +514,7 @@ class AnalogClockOptions {
                                 <span class="input">
                                     <input type="time" class="until"/>
                                     <button class="start-until">Start</button>
+                                    <button class="stop stop-until">Stop</button>
                                 </span>
                             </div>
                             <label class="row">
@@ -512,10 +525,6 @@ class AnalogClockOptions {
                                 <span class="label">Auto-Stop</span>
                                 <span class="input"><input type="checkbox" data-key="autostop"/></span>
                             </label>
-                            <div class="row">
-                                <span class="label"></span>
-                                <span class="input"><button class="terminate">Terminate Timer</button></span>
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -626,12 +635,21 @@ class AnalogClockOptions {
                 until.add(1, "days")
             this.timer({ until: until.format("YYYY-MM-DDTHH:mm:ss") })
         })
-        $("button.terminate", this.el).on("click", () => {
+        $("button.stop", this.el).on("click", () => {
             this.timer({ duration: 0 })
         })
         $("input.fraction", this.el).on("change", (ev) => {
             this.param("fraction", ev.currentTarget.checked)
         })
+
+        /*  keep timer buttons in sync with timer inputs and timer state  */
+        $("input.duration, input.until", this.el).on("input change", () => {
+            this.buttons()
+        })
+        this.clock.ontimer = () => {
+            this.buttons()
+        }
+        this.buttons()
 
         /*  react on URL copying  */
         $("button.copy", this.el).on("click", () => {
@@ -687,6 +705,14 @@ class AnalogClockOptions {
         this.opened = opened
         this.el.toggleClass("opened", opened)
         $(".content", this.el).prop("inert", !opened)
+    }
+    buttons () {
+        /*  enable start buttons on input only and stop buttons on correspondingly started timer only  */
+        const duration = parseInt($("input.duration", this.el).val())
+        $("button.start-duration", this.el).prop("disabled", isNaN(duration) || duration <= 0)
+        $("button.start-until",    this.el).prop("disabled", $("input.until", this.el).val() === "")
+        $("button.stop-duration",  this.el).prop("disabled", this.clock.mode !== "duration")
+        $("button.stop-until",     this.el).prop("disabled", this.clock.mode !== "until")
     }
     timer (options) {
         /*  start or terminate timer  */

@@ -97,6 +97,7 @@ body.analogclock-centered .analogclock-container {
     --ao-muted:   #707070;
     --ao-border:  #b0b0b0;
     --ao-field:   #ffffff;
+    --ao-focus:   #e0f0ff;
     --ao-button:  #dcdcdc;
     --ao-accent:  #404040;
     --ao-shadow:  rgba(0, 0, 0, 0.30);
@@ -125,6 +126,7 @@ body.analogclock-centered .analogclock-container {
         --ao-muted:   #909090;
         --ao-border:  #505050;
         --ao-field:   #2c2c2c;
+        --ao-focus:   #2c2c40;
         --ao-button:  #3a3a3a;
         --ao-accent:  #c0c0c0;
         --ao-shadow:  rgba(0, 0, 0, 0.60);
@@ -155,6 +157,7 @@ body.analogclock-centered .analogclock-container {
     margin:         12px 0 6px 0;
     padding-bottom: 2px;
     font-weight:    bold;
+    text-transform: uppercase;
     color:          var(--ao-muted);
     border-bottom:  1px solid var(--ao-border);
 }
@@ -172,14 +175,14 @@ body.analogclock-centered .analogclock-container {
     gap:                   8px;
 }
 
-/*  list the colors column-wise instead of row-wise  */
-.analogclock-options .group[data-group="Theme"] .fields {
+/*  list the fields of all option groups column-wise instead of row-wise  */
+.analogclock-options .group[data-group] .fields {
     display:    block;
     columns:    320px;
     column-gap: 24px;
 }
 
-.analogclock-options .group[data-group="Theme"] .row {
+.analogclock-options .group[data-group] .row {
     break-inside:  avoid;
     margin-bottom: 4px;
 }
@@ -210,6 +213,17 @@ body.analogclock-centered .analogclock-container {
     border-radius:    4px;
 }
 
+/*  replace the native select caret with an own one, inset from the right border  */
+.analogclock-options select {
+    appearance:          none;
+    padding-right:       24px;
+    background-image:    linear-gradient(45deg,  transparent 50%, var(--ao-fg) 50%),
+                         linear-gradient(135deg, var(--ao-fg) 50%, transparent 50%);
+    background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%;
+    background-size:     5px 5px, 5px 5px;
+    background-repeat:   no-repeat;
+}
+
 .analogclock-options input[type="color"] {
     width:            32px;
     height:           24px;
@@ -217,6 +231,23 @@ body.analogclock-centered .analogclock-container {
     background-color: var(--ao-field);
     border:           1px solid var(--ao-border);
     border-radius:    4px;
+}
+
+.analogclock-options input[type="text"]:hover,
+.analogclock-options input[type="number"]:hover,
+.analogclock-options input[type="time"]:hover,
+.analogclock-options input[type="color"]:hover,
+.analogclock-options select:hover {
+    border-color: var(--ao-accent);
+}
+
+.analogclock-options input[type="text"]:focus,
+.analogclock-options input[type="number"]:focus,
+.analogclock-options input[type="time"]:focus,
+.analogclock-options select:focus {
+    outline:          none;
+    border-color:     var(--ao-accent);
+    background-color: var(--ao-focus);
 }
 
 /*  show transparent color as a checkerboard instead of the color swatch  */
@@ -254,8 +285,13 @@ body.analogclock-centered .analogclock-container {
     cursor:           pointer;
 }
 
-.analogclock-options button:hover {
+.analogclock-options button:hover:not(:disabled) {
     border-color: var(--ao-accent);
+}
+
+.analogclock-options button:disabled {
+    opacity: 0.4;
+    cursor:  default;
 }
 
 .analogclock-options .handle {
