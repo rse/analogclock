@@ -19,14 +19,16 @@ understood immediately, even in high-adrenaline situations.
 
 ![AnalogClock screenshot](screenshot.png)
 
-Demo
-----
+Ad-Hoc Use
+----------
 
 A centrally deployed version of **AnalogClock** is available under
-the URL https://rse.github.io/analogclock/.
+the URL https://rse.github.io/analogclock/. Use this if you
+want to use **AnalogClock** without any local installation.
+Configure its options by grabbing down the options form tab on the top.
 
-Remote Use
-----------
+Remote Use in Video Mixer
+-------------------------
 
 1. Add your *Browser Source* source to *OBS Studio*:
 
@@ -46,8 +48,8 @@ Remote Use
    - Width: **1920** (or whatever is your stream resolution width)
    - Height: **1080** (or whatever is your stream resolution height)
 
-Local Use
----------
+Local Use in Video Mixer
+------------------------
 
 1. Install [Node.js](https://nodejs.org/) and [Git](https://git-scm.com/).
 
