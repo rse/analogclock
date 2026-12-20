@@ -172,6 +172,18 @@ body.analogclock-centered .analogclock-container {
     gap:                   8px;
 }
 
+/*  list the colors column-wise instead of row-wise  */
+.analogclock-options .group[data-group="Colors"] .fields {
+    display:    block;
+    columns:    320px;
+    column-gap: 24px;
+}
+
+.analogclock-options .group[data-group="Colors"] .row {
+    break-inside:  avoid;
+    margin-bottom: 4px;
+}
+
 .analogclock-options .row.url {
     grid-column:           1 / -1;
     grid-template-columns: 1fr auto;
