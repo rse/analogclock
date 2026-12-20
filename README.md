@@ -85,13 +85,14 @@ Hint: if either option `duration` or `until` are given, the clock with
 show a done/todo-segment and automatically shuts down once the ending
 time is reached.
 
-### Size Options
+### Appearance Options
 
 - **size**=*size* (width/height of clock in pixels or percentage, default: `100%`)
 - **opacity**=*number* (amount of opacity of clock in 0.0-1.0 range, default: `1.0`)
 - **center**=*boolean* (whether to center clock vertically and horizontally, default: `true`)
+- **moving** (whether to move/fly in clock initially, default: true)
 
-### Color Options
+### Theme Options
 
 - **background0**=*color* (canvas background color, default: `transparent`)
 - **background1**=*color* (outer border color, default: `#555555`)
@@ -116,7 +117,6 @@ time is reached.
 - **overrun** (whether to draw overrun segment, default: true)
 - **silent** (whether to avoid any voice messages or sounds, default: true)
 - **volume**=*number* (volume of voice messages and sounds in 0.0-1.0 range, default: `0.10`)
-- **moving** (whether to move/fly in clock initially, default: true)
 
 ### UI Options
 
