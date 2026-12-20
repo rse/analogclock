@@ -26,7 +26,7 @@ Remote Use
 1. Add your *Browser Source* source to *OBS Studio*:
 
    - Local File: **(disabled)**
-   - URL: `https://rse.github.io/analogclock/?`*options*
+   - URL: `https://rse.github.io/analogclock/#embed&`*options*
    - Width: **1920** (or whatever is your stream resolution width)
    - Height: **1080** (or whatever is your stream resolution height)
    - Use custom frame rate: **(disabled)**
@@ -37,7 +37,7 @@ Remote Use
 
    Or add your *Web Browser* input to *vMix*:
 
-   - URL: `https://rse.github.io/analogclock/?`*options*
+   - URL: `https://rse.github.io/analogclock/#embed&`*options*
    - Width: **1920** (or whatever is your stream resolution width)
    - Height: **1080** (or whatever is your stream resolution height)
 
@@ -56,7 +56,7 @@ Local Use
 4. Add your *Browser Source* source to *OBS Studio*:
 
    - Local File: **(disabled)**
-   - URL: *local-path*`/analogclock/index.html?`*options*
+   - URL: *local-path*`/analogclock/index.html#embed&`*options*
    - Width: **1920** (or whatever is your stream resolution width)
    - Height: **1080** (or whatever is your stream resolution height)
    - Use custom frame rate: **(disabled)**
@@ -67,7 +67,7 @@ Local Use
 
    Or add your *Web Browser* input to *vMix*:
 
-   - URL: `file://`*local-path*`/analogclock/index.html?`*options*
+   - URL: `file://`*local-path*`/analogclock/index.html#embed&`*options*
    - Width: **1920** (or whatever is your stream resolution width)
    - Height: **1080** (or whatever is your stream resolution height)
 
@@ -79,11 +79,11 @@ Options
 - **until**=*iso-time* (duration for segment display until time in ISO format `YYYY-MM-DDTHH:MM:SS`, default: none)
 - **duration**=*minutes* (duration for segment display in 1-60 minutes, default: none)
 - **fraction**=*minutes* (fraction in minutes to round up duration, default: none)
-- **autostop** (whether to automatically stop clock when timer ended, default: none)
+- **autohide** (whether to automatically hide clock when timer ended, default: false)
 
 Hint: if either option `duration` or `until` are given, the clock with
-show a done/todo-segment and automatically shuts down once the ending
-time is reached.
+show a done/todo-segment and, with option `autohide`, automatically
+hides once the ending time is reached.
 
 ### Appearance Options
 
@@ -95,8 +95,8 @@ time is reached.
 ### Theme Options
 
 - **background0**=*color* (canvas background color, default: `transparent`)
-- **background1**=*color* (outer border color, default: `#555555`)
-- **background2**=*color* (inner background color, default: `#f0f0f0`)
+- **background1**=*color* (plate border color, default: `#555555`)
+- **background2**=*color* (plate body color, default: `#f0f0f0`)
 - **background3**=*color* (soft attention overlay color, default: `#ffcc66`)
 - **background4**=*color* (hard attention overlay color, default: `#ff6666`)
 - **ticks**=*color* (color of ticks, default: `#333333`)
@@ -115,19 +115,20 @@ time is reached.
 
 - **lang**=*iso-cc* (language as ISO country-code for voice messages, default: `en`)
 - **overrun** (whether to draw overrun segment, default: true)
-- **silent** (whether to avoid any voice messages or sounds, default: true)
+- **voice** (whether to play any voice messages or sounds, default: false)
 - **volume**=*number* (volume of voice messages and sounds in 0.0-1.0 range, default: `0.10`)
 
 ### UI Options
 
-- **options** (whether to provide an options side-bar, default: false)
+- **embed** (whether the clock is embedded and hence provides no options side-bar, default: false)
 
-Hint: with option `options`, a small grab handle on the top border of the
+Hint: without option `embed`, a small grab handle on the top border of the
 canvas allows you to pull down (and push up again) a side-bar for
 interactively controlling all of the above options. Every change is
 immediately reflected in the page URL, and the side-bar also shows the
-resulting clock URL (without option `options`) for copying it into
-OBS Studio or vMix.
+resulting clock URL for copying it into OBS Studio or vMix. The option
+`embed` is reflected in this clock URL only, never in the page URL.
+Its button "Reset" switches all options back to their defaults.
 
 Control
 -------
@@ -182,7 +183,7 @@ CentralControl or ShowCockpit:
 License
 -------
 
-Copyright (c) 2021-2024 Dr. Ralf S. Engelschall (http://engelschall.com/)
+Copyright (c) 2021-2026 Dr. Ralf S. Engelschall (http://engelschall.com/)
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the

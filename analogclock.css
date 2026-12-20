@@ -1,6 +1,6 @@
 /*
 **  AnalogClock ~ Analog Clock for OBS Studio or vMix
-**  Copyright (c) 2021-2024 Dr. Ralf S. Engelschall <rse@engelschall.com>
+**  Copyright (c) 2021-2026 Dr. Ralf S. Engelschall <rse@engelschall.com>
 **
 **  Permission is hereby granted, free of charge, to any person obtaining
 **  a copy of this software and associated documentation files (the
@@ -106,7 +106,7 @@ body.analogclock-centered .analogclock-container {
     top:          0;
     left:         50%;
     z-index:      1000;
-    width:        min(720px, 96vw);
+    width:        min(780px, 96vw);
     transform:    translate(-50%, -100%);
     transition:   transform 0.3s ease-out;
     font-family:  "TypoPRO Source Sans Pro", sans-serif;
@@ -153,6 +153,25 @@ body.analogclock-centered .analogclock-container {
     padding:    8px 16px 16px 16px;
 }
 
+.analogclock-options .header {
+    margin:      4px 0 0 0;
+    font-size:   24px;
+    font-weight: bold;
+    text-align:  center;
+    color:       var(--ao-fg);
+}
+
+.analogclock-options .header + .group .title {
+    margin-top: 4px;
+}
+
+.analogclock-options .footer {
+    margin:     16px 0 0 0;
+    font-size:  12px;
+    text-align: center;
+    color:      var(--ao-muted);
+}
+
 .analogclock-options .group .title {
     margin:         12px 0 6px 0;
     padding-bottom: 2px;
@@ -170,9 +189,20 @@ body.analogclock-centered .analogclock-container {
 
 .analogclock-options .row {
     display:               grid;
-    grid-template-columns: 9em 1fr;
+    grid-template-columns: 11em 1fr;
     align-items:           center;
     gap:                   8px;
+    min-height:            26px;
+}
+
+/*  give all single-line controls the same height, so all rows are of the same height  */
+.analogclock-options input[type="text"],
+.analogclock-options input[type="number"],
+.analogclock-options input[type="time"],
+.analogclock-options select,
+.analogclock-options button {
+    height:     26px;
+    box-sizing: border-box;
 }
 
 /*  list the fields of all option groups column-wise instead of row-wise  */
@@ -190,6 +220,21 @@ body.analogclock-centered .analogclock-container {
 .analogclock-options .row.url {
     grid-column:           1 / -1;
     grid-template-columns: 1fr auto;
+    align-items:           start;
+}
+
+.analogclock-options .row.url .buttons {
+    display:        flex;
+    flex-direction: column;
+    gap:            4px;
+}
+
+/*  show the entire clock URL, wrapped at any character and with at least 3 lines  */
+.analogclock-options textarea.url {
+    field-sizing:  content;
+    min-height:    3lh;
+    resize:        vertical;
+    overflow-wrap: anywhere;
 }
 
 .analogclock-options .row .input {
@@ -201,8 +246,9 @@ body.analogclock-centered .analogclock-container {
 .analogclock-options input[type="text"],
 .analogclock-options input[type="number"],
 .analogclock-options input[type="time"],
-.analogclock-options select {
-    flex-grow:        1;
+.analogclock-options select,
+.analogclock-options textarea {
+    flex:             1 1 0;
     min-width:        0;
     padding:          2px 6px;
     font-family:      inherit;
@@ -237,31 +283,30 @@ body.analogclock-centered .analogclock-container {
 .analogclock-options input[type="number"]:hover,
 .analogclock-options input[type="time"]:hover,
 .analogclock-options input[type="color"]:hover,
-.analogclock-options select:hover {
+.analogclock-options select:hover,
+.analogclock-options textarea:hover {
     border-color: var(--ao-accent);
 }
 
 .analogclock-options input[type="text"]:focus,
 .analogclock-options input[type="number"]:focus,
 .analogclock-options input[type="time"]:focus,
-.analogclock-options select:focus {
+.analogclock-options select:focus,
+.analogclock-options textarea:focus {
     outline:          none;
     border-color:     var(--ao-accent);
     background-color: var(--ao-focus);
 }
 
-/*  show transparent color as a checkerboard instead of the color swatch  */
-.analogclock-options input[type="color"].transparent {
+/*  show transparent color as a checkerboard within the (bordered) color swatch  */
+.analogclock-options input[type="color"].transparent::-webkit-color-swatch {
     background-image: conic-gradient(#c0c0c0 25%, #ffffff 0 50%, #c0c0c0 0 75%, #ffffff 0);
     background-size:  8px 8px;
 }
 
-.analogclock-options input[type="color"].transparent::-webkit-color-swatch {
-    opacity: 0;
-}
-
 .analogclock-options input[type="color"].transparent::-moz-color-swatch {
-    opacity: 0;
+    background-image: conic-gradient(#c0c0c0 25%, #ffffff 0 50%, #c0c0c0 0 75%, #ffffff 0);
+    background-size:  8px 8px;
 }
 
 .analogclock-options input[type="range"] {
@@ -314,6 +359,13 @@ body.analogclock-centered .analogclock-container {
 
 .analogclock-options.dragging .handle {
     cursor: grabbing;
+}
+
+/*  give the handle the same shadow as the side-bar, but without shading the side-bar itself  */
+.analogclock-options.opened .handle,
+.analogclock-options.dragging .handle {
+    box-shadow: 0 4px 16px var(--ao-shadow);
+    clip-path:  inset(0 -32px -32px -32px);
 }
 
 .analogclock-options .handle .grip {

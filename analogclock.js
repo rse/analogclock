@@ -1,6 +1,6 @@
 /*
 **  AnalogClock ~ Analog Clock for OBS Studio or vMix
-**  Copyright (c) 2021-2024 Dr. Ralf S. Engelschall <rse@engelschall.com>
+**  Copyright (c) 2021-2026 Dr. Ralf S. Engelschall <rse@engelschall.com>
 **
 **  Permission is hereby granted, free of charge, to any person obtaining
 **  a copy of this software and associated documentation files (the
@@ -46,15 +46,26 @@ class AnalogClock {
         segment5:    "#cc3300",
         segment6:    "#ff9966",
         overrun:     true,
-        silent:      true,
+        voice:       false,
         volume:      0.10,
         moving:      true,
-        autostop:    false,
+        autohide:    false,
         lang:        "en"
     }
+
+    /*  the URL parameters (from fragment, with legacy query as fallback)  */
+    static params () {
+        const url = new URL(document.location)
+        return new URLSearchParams([
+            ...url.searchParams,
+            ...new URLSearchParams(url.hash.replace(/^#/, ""))
+        ])
+    }
     constructor (props = {}) {
-        /*  take over properties  */
+        /*  take over properties (with legacy option "silent" as inverse of option "voice")  */
         this.props = { ...AnalogClock.defaults, ...props }
+        if (props.voice === undefined && props.silent !== undefined)
+            this.props.voice = !props.silent
 
         /*  initialize internal state  */
         this.duration   = 0
@@ -108,9 +119,10 @@ class AnalogClock {
         soundfx.volume(this.props.volume)
     }
     start (options = {}) {
-        /*  take over auto-stop option (as it can be changed later)  */
-        if (options.autostop !== undefined)
-            this.props.autostop = options.autostop
+        /*  take over auto-hide option (as it can be changed later, with legacy name as fallback)  */
+        const autohide = options.autohide ?? options.autostop
+        if (autohide !== undefined)
+            this.props.autohide = autohide
 
         /*  setup an update interval  */
         this.stopping = false
@@ -120,7 +132,7 @@ class AnalogClock {
             if (this.ending > 0) {
                 for (const p of [ 33, 66 ]) {
                     if (this.at[p] && !this.at[p].done && moment().isSameOrAfter(moment.unix(this.at[p].time))) {
-                        if (!this.props.silent) {
+                        if (this.props.voice) {
                             const id = soundvm.play(`time-at-${p}p-${this.props.lang}`)
                             await new Promise((resolve) => soundvm.once("play", resolve, id))
                         }
@@ -131,7 +143,7 @@ class AnalogClock {
                 for (const i of [ 5, 4, 3, 2, 1 ]) {
                     if (this.left[i] && this.left[i].time > 0 && !this.left[i].done &&
                         moment().isSameOrAfter(moment.unix(this.left[i].time))) {
-                        if (!this.props.silent) {
+                        if (this.props.voice) {
                             const id = soundvm.play(`time-left-${i}m-${this.props.lang}`)
                             await new Promise((resolve) => soundvm.once("play", resolve, id))
                         }
@@ -139,7 +151,7 @@ class AnalogClock {
                         if (!this.flashed) {
                             this.flashed = true
                             this.attention(5, "soft")
-                            if (!this.props.silent)
+                            if (this.props.voice)
                                 soundfx.play("jingle2")
                         }
                         break
@@ -147,7 +159,7 @@ class AnalogClock {
                 }
                 if (!this.ended && moment().isSameOrAfter(moment.unix(this.ending))) {
                     /*  end timer  */
-                    if (!this.props.silent) {
+                    if (this.props.voice) {
                         const id = soundvm.play(`time-left-0m-${this.props.lang}`)
                         await new Promise((resolve) => soundvm.once("play", resolve, id))
                         soundfx.play("scale1")
@@ -155,7 +167,7 @@ class AnalogClock {
                     this.ended  = true
                     this.ending = 0
                     this.attention(5, "hard").then(() => {
-                        if (this.props.autostop)
+                        if (this.props.autohide)
                             this.stop()
                     })
                 }
@@ -168,7 +180,7 @@ class AnalogClock {
         /*  once render timer and fly it in  */
         setTimeout(() => {
             this.update()
-            if (!this.props.silent)
+            if (this.props.voice)
                 soundfx.play("slide4")
             anime.animate(this.elCanvas, {
                 duration:  1000,
@@ -211,7 +223,7 @@ class AnalogClock {
     }
     stop () {
         /*  fly timer out and stop updating  */
-        if (!this.props.silent)
+        if (this.props.voice)
             soundfx.play("whoosh2")
         return anime.animate(this.elCanvas, {
             duration:  1000,
@@ -298,7 +310,7 @@ class AnalogClock {
         }).then()
     }
     hint (type) {
-        if (this.props.silent)
+        if (!this.props.voice)
             return Promise.resolve()
         let id
         if (type === "message")
@@ -402,7 +414,7 @@ class AnalogClock {
         this.svgRefs.p3.untransform().rotate((360 / 60) * S         + (360 / 60) / 1000 * MS, R, R)
 
         if (S === 0 && !this.ticked) {
-            if (!this.props.silent)
+            if (this.props.voice)
                 soundfx.play("click5")
             this.ticked = true
         }
@@ -461,10 +473,21 @@ class AnalogClockOptions {
         this.clock  = clock
         this.opened = false
 
-        /*  take over current URL parameters  */
+        /*  take over current URL parameters (except the embedding flag and its legacy inverse,
+            and with the legacy flags auto-stop and silent mapped onto auto-hide and voice)  */
         this.params = {}
-        for (const [ key, val ] of (new URL(document.location)).searchParams)
-            this.params[key] = (val === "" ? true : val)
+        for (let [ key, val ] of AnalogClock.params()) {
+            val = (val === "" ? true : val)
+            if (key === "embed" || key === "options")
+                continue
+            else if (key === "autostop")
+                key = "autohide"
+            else if (key === "silent") {
+                key = "voice"
+                val = !(val === true || val === "true")
+            }
+            this.params[key] = val
+        }
 
         /*  define the property fields  */
         const fields = [
@@ -472,32 +495,34 @@ class AnalogClockOptions {
             { group: "Appearance", key: "opacity",     type: "range", label: "Opacity" },
             { group: "Appearance", key: "center",      type: "flag",  label: "Center" },
             { group: "Appearance", key: "moving",      type: "flag",  label: "Fly In" },
-            { group: "Theme",      key: "background0", type: "color", label: "Canvas Background" },
-            { group: "Theme",      key: "background2", type: "color", label: "Inner Background" },
-            { group: "Theme",      key: "background1", type: "color", label: "Outer Border" },
-            { group: "Theme",      key: "ticks",       type: "color", label: "Ticks" },
-            { group: "Theme",      key: "digits",      type: "color", label: "Digits" },
-            { group: "Theme",      key: "pointer1",    type: "color", label: "Hour Pointer" },
-            { group: "Theme",      key: "pointer2",    type: "color", label: "Minute Pointer" },
-            { group: "Theme",      key: "pointer3",    type: "color", label: "Second Pointer" },
-            { group: "Theme",      key: "segment3",    type: "color", label: "Todo Outer" },
-            { group: "Theme",      key: "segment4",    type: "color", label: "Todo Inner" },
-            { group: "Theme",      key: "segment1",    type: "color", label: "Done Outer" },
-            { group: "Theme",      key: "segment2",    type: "color", label: "Done Inner" },
-            { group: "Theme",      key: "segment5",    type: "color", label: "Overrun Outer" },
-            { group: "Theme",      key: "segment6",    type: "color", label: "Overrun Inner" },
-            { group: "Theme",      key: "background3", type: "color", label: "Soft Attention" },
-            { group: "Theme",      key: "background4", type: "color", label: "Hard Attention" },
-            { group: "Hints",      key: "lang",        type: "lang",  label: "Language" },
-            { group: "Hints",      key: "volume",      type: "range", label: "Volume" },
-            { group: "Hints",      key: "silent",      type: "flag",  label: "Silent" },
-            { group: "Hints",      key: "overrun",     type: "flag",  label: "Overrun Segment" }
+            { group: "Appearance", key: "embed",       type: "flag",  label: "Embed" },
+            { group: "Theme",      key: "background0", type: "color", label: "Canvas" },
+            { group: "Theme",      key: "background2", type: "color", label: "Plate Body" },
+            { group: "Theme",      key: "background1", type: "color", label: "Plate Border" },
+            { group: "Theme",      key: "ticks",       type: "color", label: "Clock Face Ticks" },
+            { group: "Theme",      key: "digits",      type: "color", label: "Clock Face Digits" },
+            { group: "Theme",      key: "pointer1",    type: "color", label: "Pointer Hour" },
+            { group: "Theme",      key: "pointer2",    type: "color", label: "Pointer Minute" },
+            { group: "Theme",      key: "pointer3",    type: "color", label: "Pointer Second" },
+            { group: "Theme",      key: "segment3",    type: "color", label: "Segment Todo Outer" },
+            { group: "Theme",      key: "segment4",    type: "color", label: "Segment Todo Inner" },
+            { group: "Theme",      key: "segment1",    type: "color", label: "Segment Done Outer" },
+            { group: "Theme",      key: "segment2",    type: "color", label: "Segment Done Inner" },
+            { group: "Theme",      key: "segment5",    type: "color", label: "Segment Overrun Outer" },
+            { group: "Theme",      key: "segment6",    type: "color", label: "Segment Overrun Inner" },
+            { group: "Theme",      key: "background3", type: "color", label: "Plate Soft Attention" },
+            { group: "Theme",      key: "background4", type: "color", label: "Plate Hard Attention" },
+            { group: "Hints",      key: "lang",        type: "lang",  label: "Voice Language" },
+            { group: "Hints",      key: "volume",      type: "range", label: "Voice Volume" },
+            { group: "Hints",      key: "voice",       type: "flag",  label: "Voice Enable" },
+            { group: "Hints",      key: "overrun",     type: "flag",  label: "Segment Overrun Enable" }
         ]
 
         /*  create DOM fragment  */
         this.el = $(`
             <div class="analogclock-options">
                 <div class="content" inert>
+                    <div class="header">AnalogClock</div>
                     <div class="group" data-group="Timer">
                         <div class="title">Timer</div>
                         <div class="fields">
@@ -518,12 +543,12 @@ class AnalogClockOptions {
                                 </span>
                             </div>
                             <label class="row">
-                                <span class="label">Fraction</span>
+                                <span class="label">Fraction Rounding</span>
                                 <span class="input"><input type="checkbox" class="fraction"/></span>
                             </label>
                             <label class="row">
-                                <span class="label">Auto-Stop</span>
-                                <span class="input"><input type="checkbox" data-key="autostop"/></span>
+                                <span class="label">Auto Hide at End</span>
+                                <span class="input"><input type="checkbox" data-key="autohide"/></span>
                             </label>
                         </div>
                     </div>
@@ -561,27 +586,37 @@ class AnalogClockOptions {
                 <div class="title">URL</div>
                 <div class="fields">
                     <div class="row url">
-                        <input type="text" class="url" readonly/>
-                        <button class="copy">Copy</button>
+                        <textarea class="url" rows="3" readonly></textarea>
+                        <span class="buttons">
+                            <button class="copy">Copy</button>
+                            <button class="reset">Reset</button>
+                        </span>
                     </div>
                 </div>
+            </div>
+            <div class="footer">
+                Copyright &copy; 2021-2026 Dr. Ralf S. Engelschall<br/>
+                Licensed under MIT license
             </div>
         `)
 
         /*  initialize property fields  */
         const isHex = (val) => /^#[0-9a-fA-F]{6}$/.test(val)
-        $("[data-key]", this.el).each((_, el) => {
-            const key = $(el).attr("data-key")
-            const val = this.clock.props[key]
-            if (el.type === "checkbox")
-                el.checked = !!val
-            else
-                $(el).val(String(val))
-            if (el.type === "range")
-                $(el).next(".hint").text(Number(val).toFixed(2))
-            $(el).prev(".picker").val(isHex(val) ? val : "#000000")
-                .toggleClass("transparent", val === "transparent")
-        })
+        const initFields = () => {
+            $("[data-key]", this.el).each((_, el) => {
+                const key = $(el).attr("data-key")
+                const val = this.clock.props[key]
+                if (el.type === "checkbox")
+                    el.checked = !!val
+                else
+                    $(el).val(String(val))
+                if (el.type === "range")
+                    $(el).next(".hint").text(Number(val).toFixed(2))
+                $(el).prev(".picker").val(isHex(val) ? val : "#000000")
+                    .toggleClass("transparent", val === "transparent")
+            })
+        }
+        initFields()
 
         /*  initialize timer fields  */
         if (this.params.duration !== undefined && this.params.duration !== true)
@@ -653,7 +688,24 @@ class AnalogClockOptions {
 
         /*  react on URL copying  */
         $("button.copy", this.el).on("click", () => {
-            navigator.clipboard.writeText($("input.url", this.el).val())
+            navigator.clipboard.writeText($("textarea.url", this.el).val())
+        })
+
+        /*  react on resetting all fields to their defaults (and stopping the timer)  */
+        $("button.reset", this.el).on("click", () => {
+            const props = {}
+            $("[data-key]", this.el).each((_, el) => {
+                const key = $(el).attr("data-key")
+                props[key] = AnalogClock.defaults[key] ?? false
+                delete this.params[key]
+            })
+            this.clock.configure(props)
+            initFields()
+            $("input.duration, input.until", this.el).val("")
+            $("input.fraction", this.el).prop("checked", false)
+            delete this.params.fraction
+            this.timer({ duration: 0 })
+            this.buttons()
         })
 
         /*  react on grab handle clicking and dragging  */
@@ -738,16 +790,17 @@ class AnalogClockOptions {
         this.url()
     }
     url () {
-        /*  update URL of page (with options) and of clock (without options)  */
-        const query = (withOptions) => Object.keys(this.params)
-            .filter((key) => withOptions || key !== "options")
+        /*  update URL of page (never embedded) and of clock (optionally embedded)  */
+        const query = (withEmbed) => Object.keys(this.params)
+            .filter((key) => withEmbed || key !== "embed")
             .map((key) => this.params[key] === true ? key : `${key}=${encodeURIComponent(this.params[key])}`)
             .join("&")
         const url = new URL(document.location)
-        url.search = query(true)
+        url.search = ""
+        url.hash   = query(false)
         history.replaceState(null, "", url.toString())
-        url.search = query(false)
-        $("input.url", this.el).val(url.toString())
+        url.hash   = query(true)
+        $("textarea.url", this.el).val(url.toString())
     }
 }
 

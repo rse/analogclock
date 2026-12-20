@@ -2,7 +2,7 @@
 <!--
 **
 **  AnalogClock ~ Analog Clock for OBS Studio or vMix
-**  Copyright (c) 2021-2024 Dr. Ralf S. Engelschall <rse@engelschall.com>
+**  Copyright (c) 2021-2026 Dr. Ralf S. Engelschall <rse@engelschall.com>
 **
 **  Permission is hereby granted, free of charge, to any person obtaining
 **  a copy of this software and associated documentation files (the
@@ -60,7 +60,7 @@
 
                 /*  determine properties  */
                 const props = {}
-                const params = (new URL(document.location)).searchParams
+                const params = AnalogClock.params()
                 for (let [ key, val ] of params) {
                     if (typeof val === "string") {
                         if (val === "")
@@ -79,9 +79,12 @@
                 const ac = new AnalogClock(props)
                 ac.start(props)
 
-                /*  optionally provide options side-bar  */
-                if (props.options)
+                /*  provide options side-bar (if not embedded)  */
+                if (!props.embed)
                     new AnalogClockOptions(ac)
+
+                /*  reload on manually changed URL fragment (as browsers do not reload then)  */
+                window.addEventListener("hashchange", () => { document.location.reload() })
 
                 /*  provide timer keystrokes for 0-99 minutes duration  */
                 for (let d1 = 0; d1 <= 9; d1++)
