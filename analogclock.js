@@ -35,7 +35,7 @@ class AnalogClock {
         background3: "#ffcc66",
         background4: "#ff9966",
         ticks:       "#555555",
-        digits:      "#999999",
+        digits:      "#777777",
         pointer1:    "#000000",
         pointer2:    "#222222",
         pointer3:    "#cc3300",

@@ -112,7 +112,7 @@ hides once the ending time is reached.
 - **background3**=*color* (soft attention overlay color, default: `#ffcc66`)
 - **background4**=*color* (hard attention overlay color, default: `#ff6666`)
 - **ticks**=*color* (color of ticks, default: `#333333`)
-- **digits**=*color* (color of digits, default: `#666666`)
+- **digits**=*color* (color of digits, default: `#777777`)
 - **pointer1**=*color* (color of hour pointer, default: `#000000`)
 - **pointer2**=*color* (color of minute pointer, default: `#222222`)
 - **pointer3**=*color* (color of second pointer, default: `#cc0000`)

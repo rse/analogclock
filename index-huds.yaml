@@ -32,7 +32,7 @@ analogclock:
     background3:           "#ffc000"
     background4:           "#ff0000"
     ticks:                 "#333333"
-    digits:                "#666666"
+    digits:                "#777777"
     pointer1:              "#000000"
     pointer2:              "#222222"
     pointer3:              "#cc3333"
