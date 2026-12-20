@@ -70,22 +70,21 @@ class AnalogClock {
         /*  initialize internal state  */
         this.duration   = 0
         this.mode       = null
-        this.remaining  = 0
         this.started    = null
-        this.show       = false
         this.ending     = 0
         this.ended      = false
         this.flashed    = false
         this.ticked     = false
         this.left       = {}
         this.at         = {}
-        this.soundid    = null
         this.svg        = null
         this.svg2       = null
         this.svg3       = null
         this.svgRefs    = {}
         this.stopping   = false
         this.ontimer    = null
+        this.segFrom    = null
+        this.segTo      = null
 
         /*  create DOM fragment  */
         this.el = $(`
@@ -118,6 +117,22 @@ class AnalogClock {
         soundvm.volume(this.props.volume)
         soundfx.volume(this.props.volume)
     }
+    played (id) {
+        /*  wait until a voice message started playing (or failed to play or timed out)  */
+        if (id === null)
+            return Promise.resolve()
+        return new Promise((resolve) => {
+            const done = () => {
+                clearTimeout(timeout)
+                soundvm.off("play",      done, id)
+                soundvm.off("playerror", done, id)
+                resolve()
+            }
+            const timeout = setTimeout(done, 3000)
+            soundvm.once("play",      done, id)
+            soundvm.once("playerror", done, id)
+        })
+    }
     start (options = {}) {
         /*  take over auto-hide option (as it can be changed later, with legacy name as fallback)  */
         const autohide = options.autohide ?? options.autostop
@@ -134,7 +149,7 @@ class AnalogClock {
                     if (this.at[p] && !this.at[p].done && moment().isSameOrAfter(moment.unix(this.at[p].time))) {
                         if (this.props.voice) {
                             const id = soundvm.play(`time-at-${p}p-${this.props.lang}`)
-                            await new Promise((resolve) => soundvm.once("play", resolve, id))
+                            await this.played(id)
                         }
                         this.at[p].done = true
 
@@ -153,7 +168,7 @@ class AnalogClock {
                         moment().isSameOrAfter(moment.unix(this.left[i].time))) {
                         if (this.props.voice) {
                             const id = soundvm.play(`time-left-${i}m-${this.props.lang}`)
-                            await new Promise((resolve) => soundvm.once("play", resolve, id))
+                            await this.played(id)
                         }
                         this.left[i].done = true
                         if (!this.flashed) {
@@ -169,7 +184,7 @@ class AnalogClock {
                     /*  end timer  */
                     if (this.props.voice) {
                         const id = soundvm.play(`time-left-0m-${this.props.lang}`)
-                        await new Promise((resolve) => soundvm.once("play", resolve, id))
+                        await this.played(id)
                         soundfx.play("scale1")
                     }
                     this.ended  = true
@@ -185,7 +200,7 @@ class AnalogClock {
         }
         requestAnimationFrame(cb)
 
-        /*  once render timer and fly it in  */
+        /*  render timer once and fly it in  */
         setTimeout(() => {
             this.update()
             if (this.props.voice)
@@ -220,6 +235,10 @@ class AnalogClock {
         soundvm.volume(this.props.volume)
         soundfx.volume(this.props.volume)
 
+        /*  skip re-rendering if no clock face property changed  */
+        if (!Object.keys(props).some((key) => /^(?:background[1-4]|ticks|digits|pointer[1-3])$/.test(key)))
+            return
+
         /*  force re-rendering of all layers  */
         for (const el of [ this.elSVG1, this.elSVG2, this.elSVG3 ])
             $(el).empty()
@@ -247,9 +266,7 @@ class AnalogClock {
         /*  determine duration  */
         this.duration = 0
         if (options.duration !== undefined) {
-            this.duration = moment.duration(parseInt(options.duration), "m").asSeconds()
-            if (this.duration > (60 * 60))
-                this.duration = (60 * 60)
+            this.duration = Math.min(parseInt(options.duration, 10) * 60, 60 * 60)
         }
         else if (options.until !== undefined) {
             this.duration = moment.duration(moment(options.until).diff(moment())).asSeconds()
@@ -271,44 +288,36 @@ class AnalogClock {
                 this.ending = Math.ceil(this.ending / (5 * 60)) * (5 * 60)
             this.ended     = false
             this.flashed   = false
-            this.left = {
-                5: { time: (this.ending - this.started) > 5 * 60 ? this.ending - 5 * 60 : 0, done: false },
-                4: { time: (this.ending - this.started) > 4 * 60 ? this.ending - 4 * 60 : 0, done: false },
-                3: { time: (this.ending - this.started) > 3 * 60 ? this.ending - 3 * 60 : 0, done: false },
-                2: { time: (this.ending - this.started) > 2 * 60 ? this.ending - 2 * 60 : 0, done: false },
-                1: { time: (this.ending - this.started) > 1 * 60 ? this.ending - 1 * 60 : 0, done: false }
-            }
+            this.left = {}
+            for (let i = 1; i <= 5; i++)
+                this.left[i] = { time: (this.ending - this.started) > i * 60 ? this.ending - i * 60 : 0, done: false }
             this.at = {
                 33: { time: this.started + ((this.ending - this.started) / 3), done: false },
                 66: { time: this.ending  - ((this.ending - this.started) / 3), done: false }
             }
-            this.segFrom   = (this.started / 60) % 60
-            this.segNow    = this.segFrom
-            this.segTo     = (this.ending / 60) % 60
+            const minuteOf = (t) => {
+                const m = moment.unix(t)
+                return m.minutes() + m.seconds() / 60
+            }
+            this.segFrom   = minuteOf(this.started)
+            this.segTo     = minuteOf(this.ending)
         }
-        else if (this.duration === 0) {
+        else {
             this.ending   = 0
             this.ended    = true
         }
 
         /*  clear existing segments  */
-        if (this.svgRefs.segment1) this.svgRefs.segment1.clear()
-        if (this.svgRefs.segment2) this.svgRefs.segment2.clear()
-        if (this.svgRefs.segment3) this.svgRefs.segment3.clear()
-        if (this.svgRefs.segment4) this.svgRefs.segment4.clear()
-        if (this.svgRefs.segment5) this.svgRefs.segment5.clear()
-        if (this.svgRefs.segment6) this.svgRefs.segment6.clear()
+        for (let i = 1; i <= 6; i++)
+            this.svgRefs[`segment${i}`]?.clear()
 
         /*  notify about started or stopped timer  */
         if (this.ontimer !== null)
             this.ontimer()
     }
     attention (level = 1, type = "soft") {
-        /*  fly timer out and stop updating  */
-        let opacity = []
-        for (let i = 0; i < level; i++)
-            opacity = opacity.concat([ 0.0, 0.5 ])
-        opacity = opacity.concat([ 0.0 ])
+        /*  flash the soft or hard attention overlay the given number of times  */
+        const opacity = [ ...Array.from({ length: level }, () => [ 0.0, 0.5 ]).flat(), 0.0 ]
         return anime.animate(type === "soft" ? this.elSVG2 : this.elSVG3, {
             duration:  level * 1000,
             autoplay:  true,
@@ -318,22 +327,16 @@ class AnalogClock {
         }).then()
     }
     hint (type) {
+        /*  play a voice hint message (if voice is enabled)  */
+        const messages = { message: "hint-message", faster: "speed-faster", slower: "speed-slower" }
+        if (!Object.hasOwn(messages, type))
+            throw new Error("invalid hint type")
         if (!this.props.voice)
             return Promise.resolve()
-        let id
-        if (type === "message")
-            id = soundvm.play(`hint-message-${this.props.lang}`)
-        else if (type === "faster")
-            id = soundvm.play(`speed-faster-${this.props.lang}`)
-        else if (type === "slower")
-            id = soundvm.play(`speed-slower-${this.props.lang}`)
-        else
-            throw new Error("invalid hint type")
-        return new Promise((resolve) => soundvm.once("play", resolve, id))
+        return this.played(soundvm.play(`${messages[type]}-${this.props.lang}`))
     }
-    update () {
-        const W = 500
-        const H = 500
+    render (W, H) {
+        /*  initially render overlays and clock (once)  */
         if (this.svg2 === null) {
             /*  initially render overlay  */
             const el = this.elSVG2
@@ -360,18 +363,14 @@ class AnalogClock {
             /*  create backgrounds  */
             svg.circle(R * 2).move(0, 0).fill(this.props.background1)
             svg.circle(R * 2 - 20).move(10, 10).fill(this.props.background2)
-            this.svgRefs.segment1 = svg.group()
-            this.svgRefs.segment2 = svg.group()
-            this.svgRefs.segment3 = svg.group()
-            this.svgRefs.segment4 = svg.group()
-            this.svgRefs.segment5 = svg.group()
-            this.svgRefs.segment6 = svg.group()
+            for (let i = 1; i <= 6; i++)
+                this.svgRefs[`segment${i}`] = svg.group()
             svg.circle(40).move(R - 20, R - 20).fill(this.props.background1)
 
             /*  create tick lines  */
             for (let i = 1; i <= 60; i++) {
-                const w = i % 15 === 0 ? 8 : (i % 5 === 0 ? 8 : 2)
-                const l = i % 15 === 0 ? 30 : (i % 5 === 0 ? 20 : 20)
+                const w = i % 5  === 0 ? 8  : 2
+                const l = i % 15 === 0 ? 30 : 20
                 svg.line(0, 0, 0, l)
                     .move(R, 30)
                     .rotate((360 / 60) * i, R, R)
@@ -408,9 +407,14 @@ class AnalogClock {
                 .stroke({ color: this.props.pointer3, width: 5 })
                 .css({ "stroke-linecap": "round" })
         }
+    }
+    update () {
+        /*  render the clock once and update its pointers and segments  */
+        const W = 500
+        const H = 500
+        this.render(W, H)
 
         /*  update clock pointers  */
-        const el = this.elSVG1
         const R = Math.ceil(W / 2)
         const now = moment()
         const HH = now.hours()
@@ -421,6 +425,7 @@ class AnalogClock {
         this.svgRefs.p2.untransform().rotate((360 / 60) * M         + (360 / 60) / 60   * S,  R, R)
         this.svgRefs.p3.untransform().rotate((360 / 60) * S         + (360 / 60) / 1000 * MS, R, R)
 
+        /*  play tick sound once per full minute  */
         if (S === 0 && !this.ticked) {
             if (this.props.voice)
                 soundfx.play("click5")
@@ -435,28 +440,29 @@ class AnalogClock {
             const y1 = R - Math.sin(rad1) * (R - b)
             const x2 = R + Math.cos(rad2) * (R - b)
             const y2 = R - Math.sin(rad2) * (R - b)
-            seg.clear()
-            seg.path(`M ${R} ${R} L ${x1} ${y1} A ${R - b} ${R - b} 0 ${max} 1 ${x2} ${y2} Z`).fill(col)
+            const path = seg.first() ?? seg.path()
+            path.plot(`M ${R} ${R} L ${x1} ${y1} A ${R - b} ${R - b} 0 ${max} 1 ${x2} ${y2} Z`).fill(col)
         }
         const b = 10
-        this.segNow = M + (1 / 60) * S
+        const segNow = M + (1 / 60) * S
         const deg1 = (360 / 60) * this.segFrom
-        const deg2 = (360 / 60) * this.segNow
+        const deg2 = (360 / 60) * segNow
         const deg3 = (360 / 60) * this.segTo
         const rad1 = SVG.utils.radians(90 - deg1)
         const rad2 = SVG.utils.radians(90 - deg2)
         const rad3 = SVG.utils.radians(90 - deg3)
-        if (this.segFrom && !this.ended) {
-            const max12 = deg2 > deg1 ? (deg2 - deg1 > 180 ? 1 : 0) : (deg1 - deg2 > 180 ? 0 : 1)
-            const max23 = deg3 > deg2 ? (deg3 - deg2 > 180 ? 1 : 0) : (deg2 - deg3 > 180 ? 0 : 1)
+        const largeArc = (from, to) => (to - from + 360) % 360 > 180 ? 1 : 0
+        if (this.segFrom !== null && !this.ended) {
+            const max12 = largeArc(deg1, deg2)
+            const max23 = largeArc(deg2, deg3)
             makeSegment(this.svgRefs.segment1, rad1, rad2, max12, 0, this.props.segment1)
             makeSegment(this.svgRefs.segment2, rad1, rad2, max12, b, this.props.segment2)
             makeSegment(this.svgRefs.segment3, rad2, rad3, max23, 0, this.props.segment3)
             makeSegment(this.svgRefs.segment4, rad2, rad3, max23, b, this.props.segment4)
         }
-        else if (this.segFrom && this.ended && this.props.overrun && this.duration > 0) {
-            const max13 = deg3 > deg1 ? (deg3 - deg1 > 180 ? 1 : 0) : (deg1 - deg3 > 180 ? 0 : 1)
-            const max32 = deg2 > deg3 ? (deg2 - deg3 > 180 ? 1 : 0) : (deg3 - deg2 > 180 ? 0 : 1)
+        else if (this.segFrom !== null && this.ended && this.props.overrun && this.duration > 0) {
+            const max13 = largeArc(deg1, deg3)
+            const max32 = largeArc(deg3, deg2)
             this.svgRefs.segment3.clear()
             this.svgRefs.segment4.clear()
             makeSegment(this.svgRefs.segment1, rad1, rad3, max13, 0, this.props.segment1)
@@ -464,13 +470,9 @@ class AnalogClock {
             makeSegment(this.svgRefs.segment5, rad3, rad2, max32, 0, this.props.segment5)
             makeSegment(this.svgRefs.segment6, rad3, rad2, max32, b, this.props.segment6)
         }
-        else if (this.segFrom && this.ended && !(this.props.overrun && this.duration > 0)) {
-            this.svgRefs.segment1.clear()
-            this.svgRefs.segment2.clear()
-            this.svgRefs.segment3.clear()
-            this.svgRefs.segment4.clear()
-            this.svgRefs.segment5.clear()
-            this.svgRefs.segment6.clear()
+        else if (this.segFrom !== null) {
+            for (let i = 1; i <= 6; i++)
+                this.svgRefs[`segment${i}`].clear()
         }
     }
 }
@@ -481,6 +483,94 @@ class AnalogClockOptions {
         this.clock  = clock
         this.opened = false
 
+        /*  take over current URL parameters  */
+        this.parse()
+
+        /*  create DOM fragment with all fields  */
+        this.render()
+
+        /*  initialize property fields  */
+        const isHex = (val) => /^#[0-9a-fA-F]{6}$/.test(val)
+        const initFields = () => {
+            $("[data-key]", this.el).each((_, el) => {
+                const key = $(el).attr("data-key")
+                const val = this.clock.props[key]
+                if (el.type === "checkbox")
+                    el.checked = !!val
+                else
+                    $(el).val(String(val))
+                if (el.type === "range")
+                    $(el).next(".hint").text(Number(val).toFixed(2))
+                $(el).prev(".picker").val(isHex(val) ? val : "#000000")
+                    .toggleClass("transparent", val === "transparent")
+            })
+        }
+        initFields()
+
+        /*  initialize timer fields  */
+        if (this.params.duration !== undefined && this.params.duration !== true)
+            $("input.duration", this.el).val(this.params.duration)
+        if (this.params.until !== undefined && this.params.until !== true)
+            $("input.until", this.el).val(moment(this.params.until).format("HH:mm"))
+        $("input.fraction", this.el).prop("checked", this.params.fraction !== undefined)
+
+        /*  react on property field changes  */
+        $("[data-key]", this.el).on("input change", (ev) => {
+            const el  = ev.currentTarget
+            const key = $(el).attr("data-key")
+            let val
+            if (el.type === "checkbox")
+                val = el.checked
+            else if (el.type === "range") {
+                val = parseFloat(el.value)
+                $(el).next(".hint").text(val.toFixed(2))
+            }
+            else if (el.type === "text") {
+                if (ev.type !== "change")
+                    return
+                val = el.value.trim()
+                if (key === "size" && /^\d+$/.test(val))
+                    val = parseInt(val)
+                $(el).prev(".picker").val(isHex(val) ? val : "#000000")
+                    .toggleClass("transparent", val === "transparent")
+            }
+            else
+                val = el.value
+            this.clock.configure({ [ key ]: val })
+            this.param(key, val)
+        })
+        $(".picker", this.el).on("input", (ev) => {
+            $(ev.currentTarget).next("[data-key]").val(ev.currentTarget.value).trigger("change")
+        })
+
+        /*  react on timer actions and URL copying  */
+        this.bindActions()
+
+        /*  react on resetting all fields to their defaults (and stopping the timer)  */
+        $("button.reset", this.el).on("click", () => {
+            const props = {}
+            $("[data-key]", this.el).each((_, el) => {
+                const key = $(el).attr("data-key")
+                props[key] = AnalogClock.defaults[key] ?? false
+                delete this.params[key]
+            })
+            this.clock.configure(props)
+            initFields()
+            $("input.duration, input.until", this.el).val("")
+            $("input.fraction", this.el).prop("checked", false)
+            delete this.params.fraction
+            this.timer({ duration: 0 })
+            this.buttons()
+        })
+
+        /*  react on grab handle clicking and dragging and on outside clicking  */
+        this.draggable()
+
+        /*  inject DOM fragment into DOM tree  */
+        $("body").append(this.el)
+        this.url()
+    }
+    parse () {
         /*  take over current URL parameters (except the embedding flag and its legacy inverse,
             and with the legacy flags auto-stop and silent mapped onto auto-hide and voice)  */
         this.params = {}
@@ -496,7 +586,8 @@ class AnalogClockOptions {
             }
             this.params[key] = val
         }
-
+    }
+    render () {
         /*  define the property fields  */
         const fields = [
             { group: "Appearance", key: "size",        type: "text",  label: "Size" },
@@ -607,61 +698,8 @@ class AnalogClockOptions {
                 Licensed under MIT license
             </div>
         `)
-
-        /*  initialize property fields  */
-        const isHex = (val) => /^#[0-9a-fA-F]{6}$/.test(val)
-        const initFields = () => {
-            $("[data-key]", this.el).each((_, el) => {
-                const key = $(el).attr("data-key")
-                const val = this.clock.props[key]
-                if (el.type === "checkbox")
-                    el.checked = !!val
-                else
-                    $(el).val(String(val))
-                if (el.type === "range")
-                    $(el).next(".hint").text(Number(val).toFixed(2))
-                $(el).prev(".picker").val(isHex(val) ? val : "#000000")
-                    .toggleClass("transparent", val === "transparent")
-            })
-        }
-        initFields()
-
-        /*  initialize timer fields  */
-        if (this.params.duration !== undefined && this.params.duration !== true)
-            $("input.duration", this.el).val(this.params.duration)
-        if (this.params.until !== undefined && this.params.until !== true)
-            $("input.until", this.el).val(moment(this.params.until).format("HH:mm"))
-        $("input.fraction", this.el).prop("checked", this.params.fraction !== undefined)
-
-        /*  react on property field changes  */
-        $("[data-key]", this.el).on("input change", (ev) => {
-            const el  = ev.currentTarget
-            const key = $(el).attr("data-key")
-            let val
-            if (el.type === "checkbox")
-                val = el.checked
-            else if (el.type === "range") {
-                val = parseFloat(el.value)
-                $(el).next(".hint").text(val.toFixed(2))
-            }
-            else if (el.type === "text") {
-                if (ev.type !== "change")
-                    return
-                val = el.value.trim()
-                if (key === "size" && /^\d+$/.test(val))
-                    val = parseInt(val)
-                $(el).prev(".picker").val(isHex(val) ? val : "#000000")
-                    .toggleClass("transparent", val === "transparent")
-            }
-            else
-                val = el.value
-            this.clock.configure({ [ key ]: val })
-            this.param(key, val)
-        })
-        $(".picker", this.el).on("input", (ev) => {
-            $(ev.currentTarget).next("[data-key]").val(ev.currentTarget.value).trigger("change")
-        })
-
+    }
+    bindActions () {
         /*  react on timer actions  */
         $("button.start-duration", this.el).on("click", () => {
             const duration = parseInt($("input.duration", this.el).val())
@@ -696,26 +734,14 @@ class AnalogClockOptions {
 
         /*  react on URL copying  */
         $("button.copy", this.el).on("click", () => {
-            navigator.clipboard.writeText($("textarea.url", this.el).val())
-        })
-
-        /*  react on resetting all fields to their defaults (and stopping the timer)  */
-        $("button.reset", this.el).on("click", () => {
-            const props = {}
-            $("[data-key]", this.el).each((_, el) => {
-                const key = $(el).attr("data-key")
-                props[key] = AnalogClock.defaults[key] ?? false
-                delete this.params[key]
+            const textarea = $("textarea.url", this.el)
+            navigator.clipboard.writeText(textarea.val()).catch(() => {
+                /*  fallback to selecting the URL for manual copying  */
+                textarea.get(0).select()
             })
-            this.clock.configure(props)
-            initFields()
-            $("input.duration, input.until", this.el).val("")
-            $("input.fraction", this.el).prop("checked", false)
-            delete this.params.fraction
-            this.timer({ duration: 0 })
-            this.buttons()
         })
-
+    }
+    draggable () {
         /*  react on grab handle clicking and dragging  */
         const drawer = this.el.get(0)
         const handle = $(".handle", this.el).get(0)
@@ -756,12 +782,9 @@ class AnalogClockOptions {
             if (this.opened && !drawer.contains(ev.target))
                 this.toggle(false)
         })
-
-        /*  inject DOM fragment into DOM tree  */
-        $("body").append(this.el)
-        this.url()
     }
     toggle (opened) {
+        /*  open or close the side-bar (and make its content interactive)  */
         this.opened = opened
         this.el.toggleClass("opened", opened)
         $(".content", this.el).prop("inert", !opened)
