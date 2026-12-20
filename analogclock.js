@@ -137,6 +137,14 @@ class AnalogClock {
                             await new Promise((resolve) => soundvm.once("play", resolve, id))
                         }
                         this.at[p].done = true
+
+                        /*  for short timers without any minutes-left hints, flash softly at 66% instead  */
+                        if (p === 66 && !this.flashed && this.left[1].time === 0) {
+                            this.flashed = true
+                            this.attention(5, "soft")
+                            if (this.props.voice)
+                                soundfx.play("jingle2")
+                        }
                         break
                     }
                 }
