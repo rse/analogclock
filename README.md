@@ -115,6 +115,7 @@ time is reached.
 - **lang**=*iso-cc* (language as ISO country-code for voice messages, default: `en`)
 - **overrun** (whether to draw overrun segment, default: true)
 - **silent** (whether to avoid any voice messages or sounds, default: true)
+- **volume**=*number* (volume of voice messages and sounds in 0.0-1.0 range, default: `0.10`)
 - **moving** (whether to move/fly in clock initially, default: true)
 
 ### UI Options

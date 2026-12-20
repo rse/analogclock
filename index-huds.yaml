@@ -45,5 +45,6 @@ analogclock:
     autostop:              false
     overrun:               true
     silent:                true
+    volume:                0.10
     lang:                  "en"
 

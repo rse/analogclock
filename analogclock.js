@@ -47,6 +47,7 @@ class AnalogClock {
         segment6:    "#ff9966",
         overrun:     true,
         silent:      true,
+        volume:      0.10,
         moving:      true,
         autostop:    false,
         lang:        "en"
@@ -99,6 +100,10 @@ class AnalogClock {
         $("body")
             .css("background-color", this.props.background0)
             .toggleClass("analogclock-centered", !!this.props.center)
+
+        /*  apply volume of voice messages and sounds  */
+        soundvm.volume(this.props.volume)
+        soundfx.volume(this.props.volume)
     }
     start (options = {}) {
         /*  take over auto-stop option (as it can be changed later)  */
@@ -188,6 +193,10 @@ class AnalogClock {
         $("body")
             .css("background-color", this.props.background0)
             .toggleClass("analogclock-centered", !!this.props.center)
+
+        /*  re-apply volume of voice messages and sounds  */
+        soundvm.volume(this.props.volume)
+        soundfx.volume(this.props.volume)
 
         /*  force re-rendering of all layers  */
         for (const el of [ this.elSVG1, this.elSVG2, this.elSVG3 ])
@@ -470,6 +479,7 @@ class AnalogClockOptions {
             { group: "Hints",  key: "lang",        type: "lang",  label: "Language" },
             { group: "Hints",  key: "overrun",     type: "flag",  label: "Overrun Segment" },
             { group: "Hints",  key: "silent",      type: "flag",  label: "Silent" },
+            { group: "Hints",  key: "volume",      type: "range", label: "Volume" },
             { group: "Hints",  key: "moving",      type: "flag",  label: "Fly In" }
         ]
 
